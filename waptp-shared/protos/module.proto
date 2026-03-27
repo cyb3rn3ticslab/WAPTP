@@ -1,0 +1,109 @@
+syntax = "proto3";
+
+package waptp;
+
+option go_package = "github.com/waptp/shared/proto";
+
+import "google/protobuf/timestamp.proto";
+
+// Module service definition for external scanners
+service ModuleService {
+  rpc Scan(ScanRequest) returns (ScanResponse);
+  rpc HealthCheck(HealthRequest) returns (HealthResponse);
+  rpc GetModuleInfo(InfoRequest) returns (ModuleInfo);
+}
+
+message ScanRequest {
+  string scan_id = 1;
+  string target_url = 2;
+  Scope scope = 3;
+  AuthConfig auth = 4;
+  ScanOptions options = 5;
+}
+
+message Scope {
+  repeated string include_patterns = 1;
+  repeated string exclude_patterns = 2;
+  int32 max_depth = 3;
+}
+
+message AuthConfig {
+  string auth_type = 1;
+  map<string, string> credentials = 2;
+  map<string, string> headers = 3;
+}
+
+message ScanOptions {
+  int32 rate_limit = 1;
+  bool enable_exploitation = 2;
+  repeated string custom_payloads = 3;
+  map<string, string> custom_headers = 4;
+  int32 timeout_seconds = 5;
+}
+
+message ScanResponse {
+  string scan_id = 1;
+  ScanStatus status = 2;
+  repeated Finding findings = 3;
+  string error_message = 4;
+  google.protobuf.Timestamp completed_at = 5;
+}
+
+enum ScanStatus {
+  PENDING = 0;
+  RUNNING = 1;
+  COMPLETED = 2;
+  FAILED = 3;
+  CANCELLED = 4;
+}
+
+message Finding {
+  string id = 1;
+  string title = 2;
+  string description = 3;
+  string severity = 4;
+  string confidence = 5;
+  string url = 6;
+  string parameter = 7;
+  string method = 8;
+  string owasp_category = 9;
+  string cwe_id = 10;
+  ProofOfConcept poc = 11;
+  repeated Evidence evidence = 12;
+  google.protobuf.Timestamp created_at = 13;
+}
+
+message ProofOfConcept {
+  string description = 1;
+  string curl_command = 2;
+  repeated string reproduction_steps = 3;
+  string request_raw = 4;
+  string response_raw = 5;
+  string exploit_script = 6;
+  bool verified = 7;
+}
+
+message Evidence {
+  string type = 1;
+  bytes data = 2;
+  google.protobuf.Timestamp timestamp = 3;
+  map<string, string> metadata = 4;
+}
+
+message HealthRequest {}
+
+message HealthResponse {
+  bool healthy = 1;
+  string version = 2;
+  string module_name = 3;
+}
+
+message InfoRequest {}
+
+message ModuleInfo {
+  string name = 1;
+  string version = 2;
+  string description = 3;
+  repeated string owasp_categories = 4;
+  repeated string cwe_ids = 5;
+}
